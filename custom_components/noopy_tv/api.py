@@ -269,6 +269,15 @@ class NoopyTVAPI:
                 if response.status == 200:
                     result = await response.json()
                     return result.get("success", False)
+                # v4.9.6 — dire POURQUOI l'app refuse (404 « Channel not found » = liste de
+                # chaînes encore vide au démarrage à froid ; 401 = clé ; 5xx = app en erreur).
+                body = (await response.text())[:200]
+                _LOGGER.warning(
+                    "play_channel(%s) refusé par l'app : HTTP %s %s",
+                    channel_id,
+                    response.status,
+                    body,
+                )
                 return False
         except aiohttp.ClientError as err:
             _LOGGER.error("Erreur lors du changement de chaîne: %s", err)
