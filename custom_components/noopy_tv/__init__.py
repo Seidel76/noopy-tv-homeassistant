@@ -162,8 +162,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # (stream_id, tvg_id… que l'app sait encore résoudre).
         channels = (coordinator.data or {}).get("channels")
         resolved = resolve_channel_id(channels, str(channel_id)) or channel_id
+        # v4.9.6 — envoyer le NOM exact, pas l'UUID : certaines versions de l'app (3.1 sur
+        # Apple TV) recréent les UUID à chaque lecture de la liste, l'UUID mis en cache ici
+        # n'existait donc plus côté app ⇒ 404 « Channel not found » (réveil et arrivée du 04/12).
+        # Un UUID passé explicitement par l'appelant est transmis tel quel.
+        if channels and resolved in channels and resolved != str(channel_id):
+            resolved = channels[resolved].get("name") or resolved
         _LOGGER.info("Service play_channel appelé pour: %s (→ %s)", channel_id, resolved)
         success = await api.play_channel(resolved)
+        if not success and resolved != channel_id:
+            success = await api.play_channel(str(channel_id))
 
         if success:
             _LOGGER.info("Chaîne changée avec succès")
