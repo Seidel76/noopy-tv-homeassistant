@@ -127,6 +127,11 @@ class NoopyTVAPI:
                 return await response.json()
         except aiohttp.ClientConnectorError as err:
             raise NoopyTVConnectionError(f"Impossible de se connecter à OneTV: {err}") from err
+        except TimeoutError as err:
+            # 4.9.7 — un délai dépassé n'est PAS un `ClientError` : il traversait `test_connection`,
+            # la configuration échouait pour de bon (Apple TV endormie au démarrage de HA ⇒
+            # `setup_error`, capteurs figés ⇒ script de zap qui renvoie la chaîne en boucle).
+            raise NoopyTVConnectionError("OneTV ne répond pas (délai dépassé)") from err
         except aiohttp.ClientError as err:
             raise NoopyTVAPIError(f"Erreur de connexion: {err}") from err
 
@@ -279,8 +284,8 @@ class NoopyTVAPI:
                     body,
                 )
                 return False
-        except aiohttp.ClientError as err:
-            _LOGGER.error("Erreur lors du changement de chaîne: %s", err)
+        except (aiohttp.ClientError, TimeoutError) as err:
+            _LOGGER.error("Erreur lors du changement de chaîne: %s", err or "délai dépassé")
             return False
 
     async def send_command(self, command: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -316,6 +321,11 @@ class NoopyTVAPI:
                 return await response.json()
         except aiohttp.ClientConnectorError as err:
             raise NoopyTVConnectionError(f"Impossible de se connecter à OneTV: {err}") from err
+        except TimeoutError as err:
+            # 4.9.7 — un délai dépassé n'est PAS un `ClientError` : il traversait `test_connection`,
+            # la configuration échouait pour de bon (Apple TV endormie au démarrage de HA ⇒
+            # `setup_error`, capteurs figés ⇒ script de zap qui renvoie la chaîne en boucle).
+            raise NoopyTVConnectionError("OneTV ne répond pas (délai dépassé)") from err
         except aiohttp.ClientError as err:
             raise NoopyTVAPIError(f"Erreur de connexion: {err}") from err
 
